@@ -4,7 +4,7 @@ Tags: google maps, google map, maps, map, map markers
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.3
-Stable tag: 1.17.0
+Stable tag: 1.18.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,15 @@ The plugin works with your own Google Maps API key, and the settings page walks 
 
 * Gutenberg block, Elementor widget, sidebar widget, shortcode and PHP snippet
 * Works with WPBakery, Divi, Beaver Builder and other page builders through the shortcode
+
+= Works with Gutenberg, Elementor and widgets =
+
+* **Gutenberg block** "Easy Google Maps" in the "Supsystic" block category: the live map right in the editor, its settings in the sidebar, and links to edit the map or create a new one
+* **Block widget editor**: add the same block to any sidebar or footer
+* **Classic WordPress widget** "Easy Google Maps by Supsystic" for sidebars and footers
+* **Elementor widget** with a live map preview and its settings in the Elementor panel
+* **Classic editor**: an "Insert a Google Map" toolbar button with a searchable map list, plus the shortcode
+* Map width, height and alignment (left, center, right) in every editor
 
 = Import and export =
 
@@ -167,6 +176,17 @@ Please report security issues through the [Patchstack Vulnerability Disclosure P
 == Changelog ==
 
 = 2026 =
+
+= 1.18.0 — November 21, 2026 =
+
+* New: the Gutenberg block shows your live map right in the editor, with all its settings in the sidebar and quick links to edit the map or create a new one. Find it in the new "Supsystic" block category.
+* New: the Elementor widget shows your live map in the editor too, with the same quick links.
+* New: an "Insert a Google Map" button in the classic editor toolbar. Pick a map from a searchable list and it is added to your content.
+* New: center alignment for maps, and left, center and right alignment now work in the block, the Elementor widget, the sidebar widget and the shortcode.
+* Improved: the Supsystic logo in the WordPress menu and in "+ New", a clearer name and description for the sidebar widget, and only the map block in the block widget editor (widgets you already placed keep working).
+* Improved: map, marker and category names with emoji are saved and shown as you typed them.
+* Fixed: "Display as image" in the sidebar widget no longer changes the look of other tables on the page.
+* Your existing maps, markers and settings stay exactly as they were, so updating is safe.
 
 = 1.17.0 — November 15, 2026 =
 

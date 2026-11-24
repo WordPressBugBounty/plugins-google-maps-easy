@@ -36,13 +36,19 @@ function gmpWaitForFrontendMaps(attempts, $scope) {
     gmpInitPendingMaps($scope);
   }
 }
+var g_gmpElementorHookAdded = false;
+function gmpAddElementorHook() {
+  if (g_gmpElementorHookAdded || !window.elementorFrontend || !window.elementorFrontend.hooks) return;
+  g_gmpElementorHookAdded = true;
+  window.elementorFrontend.hooks.addAction('frontend/element_ready/global', function ($scope) {
+    gmpWaitForFrontendMaps(20, $scope);
+  });
+}
+// In the Elementor editor the hooks object is created after document ready: listen for its init event too
+jQuery(window).on('elementor/frontend/init', gmpAddElementorHook);
 jQuery(document).ready(function () {
   gmpWaitForFrontendMaps();
-  if (window.elementorFrontend && window.elementorFrontend.hooks) {
-    window.elementorFrontend.hooks.addAction('frontend/element_ready/global', function ($scope) {
-      gmpWaitForFrontendMaps(20, $scope);
-    });
-  }
+  gmpAddElementorHook();
 });
 function gmpInitMapOnPage(mapData) {
   if (mapData.params && parseInt(mapData.params.is_static) && typeof gmpGoogleStaticMap !== 'undefined') {
@@ -125,7 +131,7 @@ function gmpGetMapInfoById(id) {
   if (typeof gmpAllMapsInfo !== 'undefined' && gmpAllMapsInfo && gmpAllMapsInfo.length) {
     id = parseInt(id);
     for (var i = 0; i < gmpAllMapsInfo.length; i++) {
-      if (gmpAllMapsInfo[i].id == id) {
+      if (gmpAllMapsInfo[i] && gmpAllMapsInfo[i].id == id) {
         return gmpAllMapsInfo[i];
       }
     }
@@ -135,7 +141,7 @@ function gmpGetMapInfoById(id) {
 function gmpGetMapInfoByViewId(viewId) {
   if (typeof gmpAllMapsInfo !== 'undefined' && gmpAllMapsInfo && gmpAllMapsInfo.length) {
     for (var i = 0; i < gmpAllMapsInfo.length; i++) {
-      if (gmpAllMapsInfo[i].view_id == viewId) {
+      if (gmpAllMapsInfo[i] && gmpAllMapsInfo[i].view_id == viewId) {
         return gmpAllMapsInfo[i];
       }
     }

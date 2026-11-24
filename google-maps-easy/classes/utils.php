@@ -37,6 +37,61 @@ class utilsGmp
   {
     return serialize($data);
   }
+  /**
+   * The plugin tables are utf8 (3 bytes per character), and wpdb refuses a whole row that has a 4-byte character
+   * (most emoji): the save failed without a word. Such characters are stored as HTML entities, as WordPress does
+   * for posts on utf8 tables. Columns that already are utf8mb4 keep the characters as they are.
+   */
+  public static function encodeEmojiForTable($table, $row)
+  {
+    global $wpdb;
+    if (!is_array($row)) {
+      return $row;
+    }
+    foreach ($row as $col => $val) {
+      if (!is_string($val) || $val === '' || !preg_match('/[\x{10000}-\x{10FFFF}]/u', $val) || $wpdb->get_col_charset($table, $col) !== 'utf8') {
+        continue;
+      }
+      if (is_serialized($val)) {
+        $data = self::unserialize($val);
+        if (is_array($data)) {
+          array_walk_recursive($data, function (&$item) {
+            $item = is_string($item) ? self::encode4ByteChars($item) : $item;
+          });
+          $row[$col] = serialize($data);
+          continue;
+        }
+      }
+      $row[$col] = self::encode4ByteChars($val);
+    }
+    return $row;
+  }
+  /**
+   * Back from encode4ByteChars() for plain-text places (select lists): only entities of 4-byte characters,
+   * so no markup can appear.
+   */
+  public static function decode4ByteChars($str)
+  {
+    return preg_replace_callback(
+      '/&#x([1-9a-f][0-9a-f]{4}|10[0-9a-f]{4});/i',
+      function ($m) {
+        return html_entity_decode($m[0], ENT_QUOTES, 'UTF-8');
+      },
+      (string) $str,
+    );
+  }
+  public static function encode4ByteChars($str)
+  {
+    return preg_replace_callback(
+      '/[\x{10000}-\x{10FFFF}]/u',
+      function ($m) {
+        $c = $m[0];
+        $code = ((ord($c[0]) & 0x07) << 18) | ((ord($c[1]) & 0x3f) << 12) | ((ord($c[2]) & 0x3f) << 6) | (ord($c[3]) & 0x3f);
+        return '&#x' . dechex($code) . ';';
+      },
+      $str,
+    );
+  }
   public static function createDir($path, $params = ['chmod' => null, 'httpProtect' => false])
   {
     if (@mkdir($path)) {

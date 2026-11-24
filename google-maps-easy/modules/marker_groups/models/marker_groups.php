@@ -127,7 +127,7 @@ class marker_groupsModelGmp extends modelGmp
         'params' => !empty($data['params']) ? $data['params'] : '',
       ];
       // 0 rows for a save without changes is not an error
-      return $wpdb->update($tableName, $data_update, $data_where) !== false;
+      return $wpdb->update($tableName, utilsGmp::encodeEmojiForTable($tableName, $data_update), $data_where) !== false;
     }
     return false;
   }
@@ -185,12 +185,15 @@ class marker_groupsModelGmp extends modelGmp
       if ($this->_validateSaveMarkerGroup($insertData)) {
         global $wpdb;
         $tableName = $wpdb->prefix . 'gmp_marker_groups';
-        $dbRes = $wpdb->insert($tableName, [
-          'title' => $insertData['title'],
-          'parent' => isset($insertData['parent']) ? (int) $insertData['parent'] : 0,
-          'description' => isset($insertData['description']) ? $insertData['description'] : '',
-          'params' => $insertData['params'],
-        ]);
+        $dbRes = $wpdb->insert(
+          $tableName,
+          utilsGmp::encodeEmojiForTable($tableName, [
+            'title' => $insertData['title'],
+            'parent' => isset($insertData['parent']) ? (int) $insertData['parent'] : 0,
+            'description' => isset($insertData['description']) ? $insertData['description'] : '',
+            'params' => $insertData['params'],
+          ]),
+        );
         if ($dbRes) {
           $newMarkerGroupId = $wpdb->insert_id;
         }

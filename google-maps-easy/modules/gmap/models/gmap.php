@@ -170,13 +170,19 @@ class gmapModelGmp extends modelGmp
         $newParams = utilsGmp::unserialize($data['params']);
         $data['params'] = utilsGmp::serialize(array_merge(array_diff_key($savedParams, array_flip($this->getParamsList())), $newParams));
       }
-      $data_update = ['title' => $data['title'], 'html_options' => $data['html_options'], 'params' => $data['params']];
+      $data_update = utilsGmp::encodeEmojiForTable($tableName, ['title' => $data['title'], 'html_options' => $data['html_options'], 'params' => $data['params']]);
       $data_where = ['id' => $params['id']];
       $res = $wpdb->update($tableName, $data_update, $data_where);
       if ($res) {
         dispatcherGmp::doAction('afterMapUpdate', $params['id'], $data);
       }
-      return $res;
+      if ($res === false) {
+        // The save failed without a word before (the admin got no message and kept the old data)
+        $this->pushError(__('The map could not be saved.', GMP_LANG_CODE) . ($wpdb->last_error ? ' ' . $wpdb->last_error : ''));
+        return false;
+      }
+      // 0 rows: saved without changes
+      return true;
     }
     return false;
   }
@@ -191,20 +197,22 @@ class gmapModelGmp extends modelGmp
         $html_options = $insertData['html_options'];
         $params = $insertData['params'];
         $create_date = $insertData['create_date'];
-        $res = $wpdb->insert($tableName, [
-          'title' => $title,
-          'html_options' => $html_options,
-          'params' => $params,
-          'create_date' => $create_date,
-        ]);
-        if ($res) {
-          $newMapId = $wpdb->insert_id;
-        }
+        $res = $wpdb->insert(
+          $tableName,
+          utilsGmp::encodeEmojiForTable($tableName, [
+            'title' => $title,
+            'html_options' => $html_options,
+            'params' => $params,
+            'create_date' => $create_date,
+          ]),
+        );
+        $newMapId = $res ? $wpdb->insert_id : 0;
         if ($newMapId) {
           dispatcherGmp::doAction('afterMapInsert', $newMapId, $params);
           return $newMapId;
         } else {
           $this->pushError(frameGmp::_()->getTable('maps')->getErrors());
+          $this->pushError(__('The map could not be saved.', GMP_LANG_CODE) . ($wpdb->last_error ? ' ' . $wpdb->last_error : ''));
         }
       }
     } else {

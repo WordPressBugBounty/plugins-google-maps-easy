@@ -188,9 +188,9 @@ class gmapViewGmp extends viewGmp
       $mapObj['params']['map_display_mode'] = 'popup';
     }
     if ($mapObj['params']['map_display_mode'] == 'popup') {
-      frameGmp::_()->addScript('jquery-ui-dialog', '', ['jquery']);
-      frameGmp::_()->getModule('templates')->loadJqueryUi();
-      frameGmp::_()->addStyle('supsystic-uiGmp', GMP_CSS_PATH . 'supsystic-ui.css');
+      // The image/popup mode itself is not drawn (gmapDrawMap.php): the map is a normal map at 100% width.
+      // The admin styles loaded here (supsystic-ui.css, jQuery UI theme) restyled the whole page,
+      // e.g. table{table-layout:fixed} squeezed every theme table, so they are not loaded on the site any more.
       frameGmp::_()->getModule('templates')->loadFontAwesome();
     }
     if (empty($mapObj['params']['map_display_mode'])) {
@@ -350,7 +350,9 @@ class gmapViewGmp extends viewGmp
   }
   public function addMapDataToJs()
   {
-    frameGmp::_()->addJSVar('frontend.gmap', 'gmpAllMapsInfo', self::$_mapsData);
+    // No map drawn in this request (the Elementor preview gets its widgets by AJAX later): an empty list.
+    // addJSVar() wraps a non-array value, so null became [null] and scripts reading map info failed on it.
+    frameGmp::_()->addJSVar('frontend.gmap', 'gmpAllMapsInfo', !empty(self::$_mapsData) ? self::$_mapsData : []);
   }
   public function getDisplayColumns()
   {
@@ -563,6 +565,154 @@ class gmapViewGmp extends viewGmp
 
       dispatcherGmp::doAction('afterConnectMapAssets', $params, $forAdminArea);
     }
+  }
+  /**
+   * PRO features that enqueue their files while the map HTML is drawn, not in connectMapsAssets(): the directions
+   * button, the full screen / print buttons and the checkbox filter of the markers list. Builder previews draw maps by
+   * AJAX / REST, so those files never reached the preview and the markers list failed on the missing directions code.
+   * The same PRO calls are made here for a map with these options, and their HTML output is thrown away.
+   */
+  public function connectMapDrawAssets($params)
+  {
+    if (!is_array($params) || !frameGmp::_()->getModule('supsystic_promo')->isPro()) {
+      return;
+    }
+    // The PRO templates read the view ids from both places (map and params), as drawMap() sets them
+    $params['view_id'] = 'builder_preview';
+    $params['view_html_id'] = 'google_map_easy_builder_preview';
+    $map = ['id' => 0, 'view_id' => $params['view_id'], 'view_html_id' => $params['view_html_id'], 'params' => $params, 'markers' => [], 'html_options' => []];
+    ob_start();
+    try {
+      $directions = frameGmp::_()->getModule('directions');
+      if (!empty($params['enable_directions_btn']) && $directions && method_exists($directions, 'addDirectionsBtn')) {
+        $directions->addDirectionsBtn($map);
+      }
+      $mapOptions = frameGmp::_()->getModule('add_map_options');
+      if ((!empty($params['enable_full_screen_btn']) || !empty($params['enable_infownd_print_btn'])) && $mapOptions && method_exists($mapOptions, 'addMapBottomControls')) {
+        $mapOptions->addMapBottomControls($map);
+      }
+      $markersList = frameGmp::_()->getModule('markers_list');
+      if (isset($params['markers_list_type']) && $params['markers_list_type'] === 'slider_checkbox_table' && $markersList && method_exists($markersList, 'addMapFiltersHtml')) {
+        $markersList->addMapFiltersHtml($map);
+      }
+    } catch (\Throwable $e) {
+    }
+    ob_end_clean();
+  }
+  /**
+   * Block editor preview (as in Ultimate Maps): the block's map comes as HTML from ServerSideRender, without a page load.
+   * Nothing of the maps is loaded up front: the editor gets the list of the scripts and styles of each map, and
+   * js/builder.preview.js loads the list of a map only when that map shows up. A post without maps loads nothing more.
+   * @return array ['assets' => [['t' => js|css, 'h', 'src', 'data', 'before', 'after'], ...], 'maps' => [map id => [asset index, ...]], 'all' => [...]]
+   */
+  public function getBuilderPreviewAssets()
+  {
+    global $wpdb;
+    $wpScripts = wp_scripts();
+    $wpStyles = wp_styles();
+    $maps = [];
+    foreach ((array) $wpdb->get_results("SELECT id, params FROM {$wpdb->prefix}gmp_maps", ARRAY_A) as $row) {
+      $params = utilsGmp::unserialize($row['params']);
+      $maps[(int) $row['id']] = is_array($params) ? $params : [];
+    }
+    if (empty($maps)) {
+      $maps = [0 => []];
+    }
+    $isPro = frameGmp::_()->getModule('supsystic_promo')->isPro();
+    $heatmap = $isPro ? frameGmp::_()->getModule('heatmap') : null;
+    $customControls = $isPro ? frameGmp::_()->getModule('custom_controls') : null;
+    $frontendGmapFile = $this->getModule()->getModDir() . 'js' . DS . 'frontend.gmap.js';
+    $res = ['assets' => [], 'maps' => [], 'all' => []];
+    $index = [];
+    foreach ($maps as $id => $params) {
+      $queued = ['css' => $wpStyles->queue, 'js' => $wpScripts->queue];
+      frameGmp::_()->getModule('templates')->loadCoreJs(true, true);
+      $this->connectMapsAssets($params);
+      // The same PRO additions as drawMap() and the PRO map views make on the site
+      if ($heatmap && is_file($heatmap->getModDir() . 'js' . DS . 'frontend.router.js')) {
+        frameGmp::_()->addScript('gmap.path.decoder', $heatmap->getModPath() . 'js/path.decoder.js');
+        frameGmp::_()->addScript('frontend.router.js', $heatmap->getModPath() . 'js/frontend.router.js', [], filemtime($heatmap->getModDir() . 'js' . DS . 'frontend.router.js'));
+        frameGmp::_()->addJSVar('frontend.router.js', 'gmpApiKey', frameGmp::_()->getModule('options')->get('user_api_key'));
+      }
+      if ($customControls && !empty($params['enable_custom_map_controls'])) {
+        $groupsOptions = frameGmp::_()->getModule('marker_groups')->getModel()->getMarkerGroupsOptions();
+        frameGmp::_()->addJSVar('core.custom_controls', 'g_gmpGroupsOptions', is_array($groupsOptions) ? $groupsOptions : []);
+      }
+      $this->connectMapDrawAssets($params);
+      // Last: it starts the map as soon as it runs, so everything above must be loaded before it
+      // (on the site it is a footer script, after the header scripts of the map)
+      frameGmp::_()->addScript('frontend.gmap', $this->getModule()->getModPath() . 'js/frontend.gmap.js', ['jquery'], filemtime($frontendGmapFile), true);
+      $list = [];
+      foreach (['css' => $wpStyles, 'js' => $wpScripts] as $type => $deps) {
+        $added = array_values(array_diff($deps->queue, $queued[$type]));
+        // Only listed: nothing of it is printed on the page
+        $deps->dequeue($added);
+        foreach ($this->_builderPreviewOrder($deps, $added) as $handle) {
+          $key = $type . ':' . $handle;
+          if (!isset($index[$key])) {
+            $asset = $this->_builderPreviewAsset($deps, $handle, $type);
+            $index[$key] = $asset ? count($res['assets']) : -1;
+            if ($asset) {
+              $res['assets'][] = $asset;
+            }
+          }
+          if ($index[$key] >= 0) {
+            $list[] = $index[$key];
+          }
+        }
+      }
+      $res['maps'][$id] = $list;
+      $res['all'] = array_values(array_unique(array_merge($res['all'], $list)));
+    }
+    return $res;
+  }
+  /**
+   * Handles with their dependencies first, in the order WordPress would print them.
+   */
+  private function _builderPreviewOrder($deps, $handles, &$seen = [])
+  {
+    $out = [];
+    foreach ($handles as $handle) {
+      if (isset($seen[$handle]) || !isset($deps->registered[$handle])) {
+        continue;
+      }
+      $seen[$handle] = true;
+      $out = array_merge($out, $this->_builderPreviewOrder($deps, (array) $deps->registered[$handle]->deps, $seen), [$handle]);
+    }
+    return $out;
+  }
+  /**
+   * One script or style for the builder preview list: its URL (as WordPress builds it) and its inline code.
+   */
+  private function _builderPreviewAsset($deps, $handle, $type)
+  {
+    $obj = $deps->registered[$handle];
+    $isJs = $type === 'js';
+    $data = $isJs ? $deps->get_data($handle, 'data') : '';
+    $before = $isJs ? $deps->get_data($handle, 'before') : [];
+    $after = $deps->get_data($handle, 'after');
+    $src = $obj->src;
+    if ($src) {
+      if (!preg_match('|^(https?:)?//|', $src) && !($deps->content_url && strpos($src, $deps->content_url) === 0)) {
+        $src = $deps->base_url . $src;
+      }
+      $ver = $obj->ver === null ? '' : ($obj->ver ? $obj->ver : $deps->default_version);
+      if ($ver !== '' && $ver !== false) {
+        $src = add_query_arg('ver', $ver, $src);
+      }
+      $src = esc_url_raw(apply_filters($isJs ? 'script_loader_src' : 'style_loader_src', $src, $handle));
+    } elseif (!$data && empty($before) && empty($after)) {
+      return null; // a group handle like "jquery": its dependencies carry the files
+    }
+    return [
+      't' => $type,
+      'h' => $handle,
+      'src' => $src ? $src : '',
+      // The core is enqueued again for every map: its localized data repeats, one copy is enough
+      'data' => is_string($data) ? implode("\n", array_unique(explode("\n", $data))) : '',
+      'before' => is_array($before) ? implode("\n", array_filter($before, 'is_string')) : '',
+      'after' => is_array($after) ? implode("\n", array_filter($after, 'is_string')) : '',
+    ];
   }
 
   public function generateSocialSharingHtml($map)

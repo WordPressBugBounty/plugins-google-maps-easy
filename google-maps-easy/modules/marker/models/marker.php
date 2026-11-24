@@ -86,11 +86,16 @@ class markerModelGmp extends modelGmp
         if (!empty($marker['sort_order'])) {
           $data_update['sort_order'] = $marker['sort_order'];
         }
-        $data_update = array_merge($data_update, $periodData);
+        $data_update = utilsGmp::encodeEmojiForTable($tableName, array_merge($data_update, $periodData));
         $data_where = [
           'id' => $id,
         ];
         $dbRes = $wpdb->update($tableName, $data_update, $data_where);
+        if ($dbRes === false) {
+          // The categories below were rewritten anyway, so the admin got "Done" while the marker kept its old data
+          $this->pushError(__('The marker could not be saved.', GMP_LANG_CODE) . ($wpdb->last_error ? ' ' . $wpdb->last_error : ''));
+          return false;
+        }
         if ($dbRes) {
           $dbResId = $id;
         }
@@ -134,25 +139,30 @@ class markerModelGmp extends modelGmp
         $tableName = $wpdb->prefix . 'gmp_markers';
         $dbRes = $wpdb->insert(
           $tableName,
-          array_merge(
-            [
-              'title' => $marker['title'],
-              'description' => isset($marker['description']) ? $marker['description'] : '',
-              'icon' => $marker['icon'],
-              'address' => isset($marker['address']) ? $marker['address'] : '',
-              'coord_x' => $marker['coord_x'],
-              'coord_y' => $marker['coord_y'],
-              'params' => $marker['params'],
-              'map_id' => $marker['map_id'],
-              'marker_group_id' => $marker['marker_group_id'],
-              'create_date' => $marker['create_date'],
-              'sort_order' => !empty($marker['sort_order']) ? $marker['sort_order'] : '',
-            ],
-            $periodData,
+          utilsGmp::encodeEmojiForTable(
+            $tableName,
+            array_merge(
+              [
+                'title' => $marker['title'],
+                'description' => isset($marker['description']) ? $marker['description'] : '',
+                'icon' => $marker['icon'],
+                'address' => isset($marker['address']) ? $marker['address'] : '',
+                'coord_x' => $marker['coord_x'],
+                'coord_y' => $marker['coord_y'],
+                'params' => $marker['params'],
+                'map_id' => $marker['map_id'],
+                'marker_group_id' => $marker['marker_group_id'],
+                'create_date' => $marker['create_date'],
+                'sort_order' => !empty($marker['sort_order']) ? $marker['sort_order'] : '',
+              ],
+              $periodData,
+            ),
           ),
         );
         if ($dbRes) {
           $dbResId = $wpdb->insert_id;
+        } else {
+          $this->pushError(__('The marker could not be saved.', GMP_LANG_CODE) . ($wpdb->last_error ? ' ' . $wpdb->last_error : ''));
         }
         if ($dbRes) {
           $tableName = $wpdb->prefix . 'gmp_marker_groups_relation';

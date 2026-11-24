@@ -21,6 +21,9 @@ if (empty($this->data['img_height'])) {
       'options' => $this->mapsOpts,
     ]),
   ); ?>
+		<?php if (count($this->mapsOpts) <= 1 && current_user_can(frameGmp::_()->getModule('adminmenu')->getMainCap())) { ?>
+			<p><a href="<?php echo esc_url(frameGmp::_()->getModule('options')->getTabUrl('gmap_add_new')); ?>" target="_blank"><?php echo esc_html__('Create a map in Easy Google Maps', GMP_LANG_CODE); ?></a></p>
+		<?php } ?>
 	</div>
 </div>
 <div class="gmpWidgetRow">
@@ -63,6 +66,7 @@ if (empty($this->data['img_height'])) {
       'options' => [
         '' => esc_html__('Default', GMP_LANG_CODE),
         'left' => esc_html__('Left', GMP_LANG_CODE),
+        'center' => esc_html__('Center', GMP_LANG_CODE),
         'right' => esc_html__('Right', GMP_LANG_CODE),
         'none' => esc_html__('None', GMP_LANG_CODE),
       ],
@@ -106,7 +110,7 @@ if (empty($this->data['img_height'])) {
 		<?php echo htmlGmp::wpKsesHtml(
     htmlGmp::checkbox($this->widget->get_field_name('display_as_img'), [
       'attrs' => 'id="' . esc_attr($this->widget->get_field_id('display_as_img')) . '"',
-      'checked' => isset($this->data['display_as_img']),
+      'checked' => !empty($this->data['display_as_img']),
     ]),
   ); ?>
 		<br />
@@ -137,7 +141,7 @@ if (empty($this->data['img_height'])) {
 	// <!--
 	jQuery(function(){
 		function checkOpenImgParams() {
-			if(jQuery('#<?php echo esc_attr($this->widget->get_field_id('display_as_img')); ?>').attr('checked')) {
+			if(jQuery('#<?php echo esc_attr($this->widget->get_field_id('display_as_img')); ?>').is(':checked')) {
 				jQuery('#<?php echo esc_attr($this->widget->get_field_id('img_params_shell')); ?>').show();
 			} else {
 				jQuery('#<?php echo esc_attr($this->widget->get_field_id('img_params_shell')); ?>').hide();

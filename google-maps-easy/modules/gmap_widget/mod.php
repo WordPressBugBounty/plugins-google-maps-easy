@@ -11,6 +11,17 @@ class gmap_widgetGmp extends moduleGmp
     } else {
       add_action('widgets_init', [$this, 'registerWidget']);
     }
+    // The block widget editor offers the plugin's own block for maps: the classic widget is not offered again
+    // through "Legacy Widget". Widgets already placed keep working and stay editable; the classic widget screen
+    // (Classic Widgets plugin) still lists it (.claude/fix/shared/wp-widgets-check.md)
+    add_filter('widget_types_to_hide_from_legacy_widget_block', [$this, 'hideFromLegacyWidgetBlock']);
+  }
+  public function hideFromLegacyWidgetBlock($types)
+  {
+    if (function_exists('register_block_type') && is_array($types)) {
+      $types[] = 'gmpmapswidget'; // WP_Widget keeps the id base in lower case
+    }
+    return $types;
   }
   public function registerWidget($late = false)
   {
@@ -31,8 +42,10 @@ class gmpMapsWidget extends WP_Widget
   {
     $widgetOps = [
       'classname' => 'gmpMapsWidget',
-      'description' => __('Displays an Easy Google Maps by Supsystic map.', GMP_LANG_CODE),
+      // The same sentence as the block description (.claude/fix/shared/wp-widgets-check.md)
+      'description' => __('Display a Google Map with the markers and settings created in Easy Google Maps.', GMP_LANG_CODE),
     ];
+    // The id base stays "gmpMapsWidget": widgets already placed keep working
     parent::__construct('gmpMapsWidget', __('Easy Google Maps by Supsystic', GMP_LANG_CODE), $widgetOps);
   }
   public function widget($args, $instance)
@@ -55,7 +68,7 @@ class gmpMapsWidget extends WP_Widget
       }
     }
 
-    if (!empty($new_instance['align']) && in_array($new_instance['align'], ['left', 'right', 'none'], true)) {
+    if (!empty($new_instance['align']) && in_array($new_instance['align'], ['left', 'center', 'right', 'none'], true)) {
       $instance['align'] = $new_instance['align'];
     }
 

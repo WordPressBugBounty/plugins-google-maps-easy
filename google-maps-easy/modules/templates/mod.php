@@ -60,7 +60,12 @@ class templatesGmp extends moduleGmp
       return $styles;
     });
   }
-  public function loadCoreJs()
+  /**
+   * @param bool $again  Enqueue again even if it was done in this request: the block editor collects the assets of its
+   *                     iframe in a separate script registry (enqueue_block_assets), where the first enqueue is not seen.
+   * @param bool $asSite The scripts run as on the site (block editor preview of a map): GMP_DATA.isAdmin is false.
+   */
+  public function loadCoreJs($again = false, $asSite = false)
   {
     static $loaded = false;
 
@@ -69,7 +74,7 @@ class templatesGmp extends moduleGmp
       return $styles;
     });
 
-    if (!$loaded) {
+    if (!$loaded || $again) {
       frameGmp::_()->addScript('jquery');
       frameGmp::_()->addScript('commonGmp', GMP_JS_PATH . 'common.js', ['jquery']);
       frameGmp::_()->addScript('coreGmp', GMP_JS_PATH . 'core.js', ['jquery']);
@@ -88,7 +93,7 @@ class templatesGmp extends moduleGmp
         'close' => GMP_IMG_PATH . 'cross.gif',
         'ajaxurl' => $ajaxurl,
         'GMP_CODE' => GMP_CODE,
-        'isAdmin' => is_admin(),
+        'isAdmin' => is_admin() && !$asSite,
         'gmapApiUrl' => frameGmp::_()->getModule('gmap')->getView()->getApiUrl(),
       ];
       if (is_admin()) {
