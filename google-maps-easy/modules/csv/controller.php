@@ -260,7 +260,7 @@ class csvControllerGmp extends controllerGmp
               foreach ($fileArray as $i => $row) {
                 $map = [];
                 foreach ($keys as $j => $key) {
-                  $value = $this->_prepareValueToImport(isset($row[$j]) ? $row[$j] : '');
+                  $value = $this->_prepareValueToImport(isset($row[$j]) ? $row[$j] : '', $key);
                   if ($value === '') {
                     $value = null;
                   }
@@ -304,7 +304,7 @@ class csvControllerGmp extends controllerGmp
               foreach ($fileArray as $i => $row) {
                 $marker = [];
                 foreach ($keys as $j => $key) {
-                  $this->_setKeyVal($marker, $key, $this->_prepareValueToImport(isset($row[$j]) ? $row[$j] : ''));
+                  $this->_setKeyVal($marker, $key, $this->_prepareValueToImport(isset($row[$j]) ? $row[$j] : '', $key));
                 }
                 if (isset($marker['id']) && !$markerModel->existsId($marker['id'])) {
                   unset($marker['id']);
@@ -343,7 +343,7 @@ class csvControllerGmp extends controllerGmp
                 $figures = [];
                 foreach ($keys as $j => $key) {
                   if (!empty($row[$j])) {
-                    $this->_setKeyVal($figures, $key, $this->_prepareValueToImport($row[$j]));
+                    $this->_setKeyVal($figures, $key, $this->_prepareValueToImport($row[$j], $key));
                   }
                 }
                 if (isset($figures['id']) && !$figuresModel->existsId($figures['id'])) {
@@ -365,7 +365,7 @@ class csvControllerGmp extends controllerGmp
                 $heatmap = [];
                 foreach ($keys as $j => $key) {
                   if (!empty($row[$j])) {
-                    $this->_setKeyVal($heatmap, $key, $this->_prepareValueToImport($row[$j]));
+                    $this->_setKeyVal($heatmap, $key, $this->_prepareValueToImport($row[$j], $key));
                   }
                 }
                 if (isset($heatmap['id']) && !$heatmapModel->existsId($heatmap['id'])) {
@@ -554,11 +554,19 @@ class csvControllerGmp extends controllerGmp
     $sitePath = $this->_getSitePath();
     return htmlspecialchars(str_replace($sitePath, '[GMP_SITE_PATH]', $val));
   }
-  private function _prepareValueToImport($val)
+  private function _prepareValueToImport($val, $key = '')
   {
     $sitePath = $this->_getSitePath();
     // No addslashes(): values from the file are saved through $wpdb, "O'Brien" was saved as "O\'Brien"
-    return str_replace('[GMP_SITE_PATH]', $sitePath, htmlspecialchars_decode($val));
+    $val = str_replace('[GMP_SITE_PATH]', $sitePath, htmlspecialchars_decode($val));
+    // Without the unfiltered_html right a file goes through the same cleaning as the forms
+    if ($val !== '' && !current_user_can('unfiltered_html')) {
+      $keys = explode('.', (string) $key);
+      $cell = [trim(end($keys)) => $val];
+      reqGmp::sanitize_array($cell);
+      $val = reset($cell);
+    }
+    return $val;
   }
   private function _toYesNo($val)
   {

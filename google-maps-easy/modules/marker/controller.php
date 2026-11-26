@@ -188,7 +188,7 @@ class markerControllerGmp extends controllerGmp
 
         // Marker Icon Image
         $path = !empty($data[$i]['icon_data']['path']) ? $data[$i]['icon_data']['path'] : '';
-        $icon = '<div class="egm-marker-icon"><img src="' . $path . '" /></div>';
+        $icon = '<div class="egm-marker-icon"><img src="' . esc_attr($path) . '" /></div>';
         $data[$i]['icon_img'] = preg_replace('/\s\s+/', ' ', trim($icon));
 
         // Marker Coordinates

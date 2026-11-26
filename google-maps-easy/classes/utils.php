@@ -38,6 +38,22 @@ class utilsGmp
     return serialize($data);
   }
   /**
+   * A link that runs a script, however it is written.
+   */
+  public static function isScriptUrl($url)
+  {
+    $url = preg_replace('/[\x00-\x20\x7F\\\\]+|\xC2\xA0|\xE2\x80[\x8B-\x8F\xA8\xA9]/', '', html_entity_decode((string) $url, ENT_QUOTES, 'UTF-8'));
+    return (bool) preg_match('/^(javascript|vbscript|data):/i', $url);
+  }
+  /**
+   * A text that must stay a text: an invisible character after "[" keeps it from being a shortcode, now or later
+   * (after the marker is edited in wp-admin, too).
+   */
+  public static function disableShortcodes($text)
+  {
+    return is_string($text) ? preg_replace('/(?:\[|&#0*91;|&#x0*5b;|&lbrack;|&lsqb;)(?!\s|\xE2\x80\x8B)/i', "[\xE2\x80\x8B", $text) : $text;
+  }
+  /**
    * The plugin tables are utf8 (3 bytes per character), and wpdb refuses a whole row that has a 4-byte character
    * (most emoji): the save failed without a word. Such characters are stored as HTML entities, as WordPress does
    * for posts on utf8 tables. Columns that already are utf8mb4 keep the characters as they are.

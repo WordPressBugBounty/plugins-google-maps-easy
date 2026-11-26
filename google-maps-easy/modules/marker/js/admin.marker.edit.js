@@ -532,7 +532,9 @@ function drawNewIcon(icon) {
     return;
   }
   jQuery('#gmpMarkerForm input[name="marker_opts[icon]"]').val(icon.id);
-  var newIcon = '<li class="previewIcon" data-id="' + icon.id + '" title="' + icon.title + '"><img src="' + icon.url + '"><i class="fa fa-times" aria-hidden="true"></i></li>';
+  // The title of the media file is set by whoever uploaded it
+  var newIcon = jQuery('<li class="previewIcon"><img><i class="fa fa-times" aria-hidden="true"></i></li>').attr({ 'data-id': icon.id, title: icon.title });
+  newIcon.find('img').attr('src', icon.url);
   jQuery('ul.iconsList').append(newIcon);
   gmpSetIconImg();
 }

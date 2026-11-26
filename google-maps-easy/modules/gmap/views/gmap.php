@@ -181,8 +181,8 @@ class gmapViewGmp extends viewGmp
     }
     if (isset($params['display_as_img']) && $params['display_as_img']) {
       $mapObj['params']['map_display_mode'] = 'popup';
-      $mapObj['params']['img_width'] = isset($params['img_width']) ? $params['img_width'] : 175;
-      $mapObj['params']['img_height'] = isset($params['img_height']) ? $params['img_height'] : 175;
+      $mapObj['params']['img_width'] = isset($params['img_width']) ? $this->_cleanShortcodeValue('img_width', $params['img_width']) : 175;
+      $mapObj['params']['img_height'] = isset($params['img_height']) ? $this->_cleanShortcodeValue('img_height', $params['img_height']) : 175;
     }
     if (isset($params['display_as_img']) && $params['display_as_img']) {
       $mapObj['params']['map_display_mode'] = 'popup';
@@ -200,7 +200,7 @@ class gmapViewGmp extends viewGmp
       $mapObj['marker_groups'] = frameGmp::_()->getModule('marker_groups')->getModel()->getMarkerGroupsByIds($mapMarkersGroupsList);
     }
     $mapVarTemp = isset($mapObj['params']['markers_list_type']) && !empty($mapObj['params']['markers_list_type']) ? $mapObj['params']['markers_list_type'] : '';
-    $mapObj['params']['markers_list_type'] = isset($params['markers_list_type']) ? $params['markers_list_type'] : $mapVarTemp;
+    $mapObj['params']['markers_list_type'] = isset($params['markers_list_type']) ? $this->_cleanShortcodeValue('markers_list_type', $params['markers_list_type']) : $mapVarTemp;
 
     $mapObj = dispatcherGmp::applyFilters('mapDataRender', $mapObj);
     // for Social Share integration
@@ -283,6 +283,22 @@ class gmapViewGmp extends viewGmp
 
     return $mapObj;
   }
+  /**
+   * Attributes are set by whoever writes the post, also by users who may not publish HTML. They are numbers, words, colors
+   * and plain texts, and some of them get into HTML and styles as they are: no tags and quotes, and only the characters of
+   * a color, a size or a word where a style is made of them.
+   */
+  private function _cleanShortcodeValue($code, $value)
+  {
+    if (!is_string($value)) {
+      return $value;
+    }
+    $value = str_replace(['<', '>', '`', '"'], ['', '', '', '&quot;'], wp_strip_all_tags($value));
+    if (preg_match('/color|size|width|height|units|align|type|mode/', $code)) {
+      $value = (string) preg_replace('/&quot;|[^\w\s.,%#()+\/-]/', '', $value);
+    }
+    return $value;
+  }
   public function applyShortcodeHtmlParams($mapObj, $params)
   {
     // width="400px" / width="50%" (shortcode, block, widget): the unit was dropped and the map's own one used,
@@ -296,7 +312,7 @@ class gmapViewGmp extends viewGmp
         if (in_array($code, $this->_paramsCanNotBeEmpty) && empty($params[$code])) {
           continue;
         }
-        $mapObj['html_options'][$code] = $params[$code];
+        $mapObj['html_options'][$code] = $this->_cleanShortcodeValue($code, $params[$code]);
       }
     }
     return $mapObj;
@@ -339,11 +355,15 @@ class gmapViewGmp extends viewGmp
       }
     }
     foreach ($shortCodeMapParams as $code) {
+      // The list of the KML files comes only from the map: a text instead of the list broke the page
+      if ($code === 'kml_file_url' && isset($params[$code]) && !is_array($params[$code])) {
+        continue;
+      }
       if (isset($params[$code])) {
         if (in_array($code, $this->_paramsCanNotBeEmpty) && empty($params[$code])) {
           continue;
         }
-        $mapObj['params'][$code] = $params[$code];
+        $mapObj['params'][$code] = $this->_cleanShortcodeValue($code, $params[$code]);
       }
     }
     return $mapObj;
@@ -551,7 +571,8 @@ class gmapViewGmp extends viewGmp
       $coreGmapFile = $this->getModule()->getModDir() . 'js' . DS . 'core.gmap.js';
       $coreMarkerPath = frameGmp::_()->getModule('marker')->getModPath() . 'js/core.marker.js';
       $coreMarkerFile = frameGmp::_()->getModule('marker')->getModDir() . 'js' . DS . 'core.marker.js';
-      frameGmp::_()->addScript('google_maps_api', $this->getApiUrl() . '&language=' . $params['language']);
+      // A language code only: the value may come from a shortcode and is a part of the URL
+      frameGmp::_()->addScript('google_maps_api', $this->getApiUrl() . '&language=' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) $params['language']));
       frameGmp::_()->addScript('core.gmap', $coreGmapPath, [], filemtime($coreGmapFile));
       frameGmp::_()->addScript('core.marker', $coreMarkerPath, [], filemtime($coreMarkerFile));
       if ((isset($params['marker_clasterer']) && $params['marker_clasterer'] != 'none') || $forAdminArea) {

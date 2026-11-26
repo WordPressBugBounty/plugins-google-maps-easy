@@ -882,13 +882,15 @@ function changeInfoWndBgColor(map) {
       infowndContent.prev().children().last().css('background-color', color);
       infowndContent.children().css('background-color', color);
       var styleTag = jQuery('#' + styleId),
-        styles = '.gm-style-iw-t::after { background:' + color + ' !important; }';
+        cssColor = String(color).replace(/[{}<>;]/g, ''),
+        styles = '.gm-style-iw-t::after { background:' + cssColor + ' !important; }';
 
-      styles += '.gm-style .gm-style-iw-d::-webkit-scrollbar-track, .gm-style .gm-style-iw-d::-webkit-scrollbar-track-piece { background: ' + color + ' !important; }';
+      styles += '.gm-style .gm-style-iw-d::-webkit-scrollbar-track, .gm-style .gm-style-iw-d::-webkit-scrollbar-track-piece { background: ' + cssColor + ' !important; }';
       if (styleTag.length) {
-        styleTag.html(styles);
+        styleTag.text(styles);
       } else {
-        jQuery('<style>' + styles + '</style>')
+        jQuery('<style></style>')
+          .text(styles)
           .attr('id', styleId)
           .appendTo('head');
       }

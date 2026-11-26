@@ -40,6 +40,10 @@ class reqGmp
       } else {
         if (!is_array($value)) {
           $value = wp_kses_post(sanitize_text_field($value));
+          // Roles that may manage maps without the right to publish any HTML, and visitors
+          if ('marker_link_src' === $key && utilsGmp::isScriptUrl($value) && (!function_exists('wp_get_current_user') || !current_user_can('unfiltered_html'))) {
+            $value = '';
+          }
         } else {
           self::sanitize_array($value);
         }

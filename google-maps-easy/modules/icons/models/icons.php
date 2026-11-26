@@ -156,15 +156,18 @@ class iconsModelGmp extends modelGmp
       $this->pushError(__('File not found', GMP_LANG_CODE));
       return false;
     }
-    $imageinfo = getimagesize($url, $imgProp);
-    if (empty($imageinfo)) {
+    // Only an image of a public web site: no local files, stream wrappers and addresses of the own network
+    $response = preg_match('#^https?://#i', $url) ? wp_safe_remote_get($url, ['timeout' => 15, 'limit_response_size' => 5 * MB_IN_BYTES]) : null;
+    $body = $response && !is_wp_error($response) && (int) wp_remote_retrieve_response_code($response) === 200 ? wp_remote_retrieve_body($response) : '';
+    $imageinfo = $body !== '' ? @getimagesizefromstring($body) : false;
+    if (empty($imageinfo) || !in_array($imageinfo['mime'], ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/bmp', 'image/x-ms-bmp', 'image/vnd.microsoft.icon'], true)) {
       $this->pushError(__('Cannot get image', GMP_LANG_CODE));
       return false;
     }
-    $fileExt = str_replace('image/', '', $imageinfo['mime']);
+    $fileExt = preg_replace('/[^a-z0-9]/', '', str_replace('image/', '', $imageinfo['mime']));
     $filename = utilsGmp::getRandStr(8) . '.' . $fileExt;
     $dest = $this->getIconsFullPath() . $filename;
-    file_put_contents($dest, fopen($url, 'r'));
+    file_put_contents($dest, $body);
     $newIconId = frameGmp::_()
       ->getTable('icons')
       ->store(['path' => $filename], 'insert');

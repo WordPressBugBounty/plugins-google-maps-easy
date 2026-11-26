@@ -4,7 +4,7 @@
  * Plugin Name: Easy Google Maps
  * Plugin URI: https://supsystic.com/plugins/google-maps-plugin/
  * Description: Google Maps with unlimited markers, custom icons, marker categories, clustering and map themes. Gutenberg block, Elementor widget, no coding.
- * Version: 1.18.0
+ * Version: 1.18.1
  * Author: supsystic.com
  * Author URI: https://supsystic.com
  * Text Domain: google-maps-easy
@@ -47,10 +47,9 @@ importClassGmp('modInstallerGmp');
 importClassGmp('installerDbUpdaterGmp');
 importClassGmp('dateGmp');
 /**
- * Check plugin version - maybe we need to update database, and check global errors in request
+ * Check plugin version - maybe we need to update database
  */
 installerGmp::update();
-errorsGmp::init();
 /**
  * Start application
  */

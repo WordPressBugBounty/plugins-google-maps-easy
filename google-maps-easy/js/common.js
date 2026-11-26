@@ -423,12 +423,22 @@ function callUserFuncArray(cb, parameters) {
   // *     returns 1: true
   // *     example 2: call_user_func_array('isNaN', [1]);
   // *     returns 2: false
-  var func;
+  var func,
+    // "name" or "object.name" of the page, never code
+    byName = function (name) {
+      var obj = window,
+        parts = String(name).split('.');
+      for (var i = 0; i < parts.length && obj !== null && typeof obj !== 'undefined'; i++) {
+        obj = obj[parts[i]];
+      }
+      return obj;
+    },
+    obj = cb ? (typeof cb[0] === 'string' && typeof cb !== 'string' ? byName(cb[0]) : cb[0]) : null;
 
   if (typeof cb === 'string') {
-    func = typeof this[cb] === 'function' ? this[cb] : (func = new Function(null, 'return ' + cb)());
+    func = byName(cb);
   } else if (Object.prototype.toString.call(cb) === '[object Array]') {
-    func = typeof cb[0] == 'string' ? eval(cb[0] + "['" + cb[1] + "']") : (func = cb[0][cb[1]]);
+    func = obj ? obj[cb[1]] : null;
   } else if (typeof cb === 'function') {
     func = cb;
   }
@@ -437,7 +447,7 @@ function callUserFuncArray(cb, parameters) {
     throw new Error(func + ' is not a valid function');
   }
 
-  return typeof cb[0] === 'string' ? func.apply(eval(cb[0]), parameters) : typeof cb[0] !== 'object' ? func.apply(null, parameters) : func.apply(cb[0], parameters);
+  return func.apply(typeof obj === 'object' ? obj : null, parameters);
 }
 jQuery.fn.zoom = function (level) {
   jQuery(this).data('zoom', level);

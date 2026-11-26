@@ -31,6 +31,18 @@ class markerModelGmp extends modelGmp
     $update = (bool) $id;
     if (!empty($marker['title'])) {
       $marker = apply_filters('gmp_before_marker_save', $marker);
+      // Front-end marker form: the texts of visitors are never shortcodes (users who can write posts can use shortcodes there anyway)
+      if ('frontend_actions' === frameGmp::_()->getMod() && !current_user_can('edit_posts')) {
+        foreach (['title', 'description', 'address'] as $field) {
+          if (isset($marker[$field])) {
+            $marker[$field] = utilsGmp::disableShortcodes($marker[$field]);
+          }
+        }
+      }
+      // and their titles get into attributes, too (the markers list of older PRO versions): typographic quotes instead of straight ones
+      if ('frontend_actions' === frameGmp::_()->getMod() && !current_user_can('unfiltered_html')) {
+        $marker['title'] = str_replace(['\\"', '"'], "\xE2\x80\x9D", $marker['title']);
+      }
       if (isset($marker['description'])) {
         //Replace site url in markers descriptions backend. Fixed site migration issue.
         $marker['description'] = str_replace(GMP_SITE_URL, 'GMP_SITE_URL', $marker['description']);
