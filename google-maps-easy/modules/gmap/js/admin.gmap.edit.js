@@ -205,10 +205,21 @@ jQuery(document).ready(function () {
   if (previewMapParams.enable_custom_map_controls == 1) {
     gmpAddCustomControlsOptions();
   }
-  g_gmpMap = new gmpGoogleMap('#gmpMapPreview', previewMapParams, additionalData);
-  if (!g_gmpEditMap) {
-    jQuery('#gmpMapForm input[name="map_opts[map_center][coord_x]"]').val(g_gmpMap.getCenter().lat());
-    jQuery('#gmpMapForm input[name="map_opts[map_center][coord_y]"]').val(g_gmpMap.getCenter().lng());
+  if (gmpIsGoogleLibReady()) {
+    gmpCreatePreviewMap(previewMapParams, additionalData);
+  } else {
+    // Google Maps is not on the page yet (blocked, delayed or loaded later by another script): the editor and its
+    // Save button work without the preview, the preview comes with the library
+    gmpWaitForGoogleLib(function () {
+      gmpCreatePreviewMap(previewMapParams, additionalData);
+      gmpBindPreviewMapEvents();
+      // The lists draw their markers and figures on the map when they load
+      jQuery('#gmpMarkersListGrid, #gmpShapesListGrid').each(function () {
+        if (this.grid) {
+          jQuery(this).trigger('reloadGrid');
+        }
+      });
+    });
   }
   /*if(gmpMainMap && gmpMainMap.markers) {
 		gmpRefreshMapMarkers(g_gmpMap, gmpMainMap.markers);
@@ -317,6 +328,9 @@ jQuery(document).ready(function () {
   });
   // Map type control style
   jQuery('#gmpMapForm select[name="map_opts[type_control]"]').change(function () {
+    if (!g_gmpMap) {
+      return;
+    }
     var newType = jQuery(this).val();
     if (typeof google.maps.MapTypeControlStyle[newType] !== 'undefined') {
       var mapTypeControlOptions = g_gmpMap.get('mapTypeControlOptions') || {};
@@ -339,6 +353,9 @@ jQuery(document).ready(function () {
       $zoomDisableMsg.dialog('open');
       return false;
     }
+    if (!g_gmpMap) {
+      return;
+    }
     var newType = jQuery(this).val();
     if (typeof google.maps.ZoomControlStyle[newType] !== 'undefined') {
       var zoomControlOptions = g_gmpMap.get('zoomControlOptions') || {};
@@ -350,6 +367,9 @@ jQuery(document).ready(function () {
   });
   // Map street view control
   jQuery('#gmpMapForm input[name="map_opts[street_view_control]"]').change(function () {
+    if (!g_gmpMap) {
+      return;
+    }
     // Remember - that this is not actually checkbox, we detect hidden field value here, @see htmlGmp::checkboxHiddenVal()
     if (parseInt(jQuery(this).val())) {
       g_gmpMap.set('streetViewControl', true);
@@ -359,6 +379,9 @@ jQuery(document).ready(function () {
   });
   // Map pan view control
   jQuery('#gmpMapForm input[name="map_opts[pan_control]"]').change(function () {
+    if (!g_gmpMap) {
+      return;
+    }
     // Remember - that this is not actually checkbox, we detect hidden field value here, @see htmlGmp::checkboxHiddenVal()
     if (parseInt(jQuery(this).val())) {
       g_gmpMap.set('panControl', true);
@@ -368,6 +391,9 @@ jQuery(document).ready(function () {
   });
   // Map overview control style
   jQuery('#gmpMapForm select[name="map_opts[overview_control]"]').change(function () {
+    if (!g_gmpMap) {
+      return;
+    }
     var newType = jQuery(this).val();
     if (newType !== 'none') {
       g_gmpMap
@@ -381,6 +407,9 @@ jQuery(document).ready(function () {
   });
   // Is map draggable
   jQuery('#gmpMapForm input[name="map_opts[draggable]"]').change(function () {
+    if (!g_gmpMap) {
+      return;
+    }
     // Remember - that this is not actually checkbox, we detect hidden field value here, @see htmlGmp::checkboxHiddenVal()
     if (parseInt(jQuery(this).val())) {
       g_gmpMap.set('draggable', true);
@@ -390,6 +419,9 @@ jQuery(document).ready(function () {
   });
   // Enable Double Click to zoom
   jQuery('#gmpMapForm input[name="map_opts[dbl_click_zoom]"]').change(function () {
+    if (!g_gmpMap) {
+      return;
+    }
     // Remember - that this is not actually checkbox, we detect hidden field value here, @see htmlGmp::checkboxHiddenVal()
     if (parseInt(jQuery(this).val())) {
       g_gmpMap.set('disableDoubleClickZoom', false);
@@ -399,6 +431,9 @@ jQuery(document).ready(function () {
   });
   // Mouse zoom enabling
   jQuery('#gmpMapForm input[name="map_opts[mouse_wheel_zoom]"]').change(function () {
+    if (!g_gmpMap) {
+      return;
+    }
     // Remember - that this is not actually checkbox, we detect hidden field value here, @see htmlGmp::checkboxHiddenVal()
     if (parseInt(jQuery(this).val())) {
       g_gmpMap.set('scrollwheel', true);
@@ -413,24 +448,19 @@ jQuery(document).ready(function () {
       if (item) {
         jQuery('#gmpMapForm input[name="map_opts[map_center][coord_x]"]').val(item.lat);
         jQuery('#gmpMapForm input[name="map_opts[map_center][coord_y]"]').val(item.lng);
-        g_gmpMap.setCenter(item.lat, item.lng);
+        if (g_gmpMap) {
+          g_gmpMap.setCenter(item.lat, item.lng);
+        }
       }
     },
   });
   jQuery('#gmpMapForm [name="map_opts[map_center][coord_x]"], #gmpMapForm [name="map_opts[map_center][coord_y]"]').on('change', function () {
     var lat = jQuery.trim(jQuery('#gmpMapForm [name="map_opts[map_center][coord_x]"]').val()),
       lng = jQuery.trim(jQuery('#gmpMapForm [name="map_opts[map_center][coord_y]"]').val());
-    g_gmpMap.setCenter(lat, lng);
+    if (g_gmpMap) {
+      g_gmpMap.setCenter(lat, lng);
+    }
   });
-  google.maps.event.addListener(
-    g_gmpMap.getRawMapInstance(),
-    'dragend',
-    jQuery.proxy(function () {
-      var center = g_gmpMap.getCenter();
-      jQuery('#gmpMapForm input[name="map_opts[map_center][coord_x]"]').val(center.lat());
-      jQuery('#gmpMapForm input[name="map_opts[map_center][coord_y]"]').val(center.lng());
-    }, this)
-  );
   // Map zoom
   jQuery('#gmpMapForm [name="map_opts[zoom_type]"]')
     .change(function () {
@@ -447,25 +477,28 @@ jQuery(document).ready(function () {
         default:
           break;
       }
-      g_gmpMap.setParam('zoom_type', value);
-      if (g_gmpIsNeedTriggerZoomTypeAdmin) {
-        g_gmpMap.applyZoomTypeAdmin();
+      if (g_gmpMap) {
+        g_gmpMap.setParam('zoom_type', value);
+        if (g_gmpIsNeedTriggerZoomTypeAdmin) {
+          g_gmpMap.applyZoomTypeAdmin();
+        }
       }
     })
     .trigger('change');
   g_gmpIsNeedTriggerZoomTypeAdmin = true; // To prevent trigger applyZoomTypeAdmin by .trigger('change')
   jQuery('#gmpMapForm [name="map_opts[zoom]"]').change(function () {
-    g_gmpMap.setZoom(jQuery(this).val());
+    if (g_gmpMap) {
+      g_gmpMap.setZoom(jQuery(this).val());
+    }
   });
-  google.maps.event.addListener(
-    g_gmpMap.getRawMapInstance(),
-    'zoom_changed',
-    jQuery.proxy(function () {
-      jQuery('#gmpMapForm [name="map_opts[zoom]"]').val(g_gmpMap.getZoom());
-    }, this)
-  );
+  if (g_gmpMap) {
+    gmpBindPreviewMapEvents();
+  }
   // Map type
   jQuery('#gmpMapForm select[name="map_opts[map_type]"]').change(function () {
+    if (!g_gmpMap) {
+      return;
+    }
     var newType = jQuery(this).val();
     if (typeof google.maps.MapTypeId[newType] !== 'undefined') {
       g_gmpMap.set('mapTypeId', google.maps.MapTypeId[newType]);
@@ -475,16 +508,18 @@ jQuery(document).ready(function () {
   jQuery('#gmpMapForm select[name="map_opts[map_stylization]"]').change(function () {
     var newType = jQuery(this).val();
 
-    // Common styles go first
-    if (newType !== 'none' && typeof gmpAllStylizationsList[newType] !== 'undefined') {
-      g_gmpMap.set('styles', gmpAllStylizationsList[newType]);
-    } else {
-      g_gmpMap.set('styles', false);
-    }
-    // Then we apply other styles options
-    if (GMP_DATA.isPro) {
-      gmpStylesToggle(g_gmpMap, 'hide_poi');
-      gmpStylesToggle(g_gmpMap, 'hide_countries');
+    if (g_gmpMap) {
+      // Common styles go first
+      if (newType !== 'none' && typeof gmpAllStylizationsList[newType] !== 'undefined') {
+        g_gmpMap.set('styles', gmpAllStylizationsList[newType]);
+      } else {
+        g_gmpMap.set('styles', false);
+      }
+      // Then we apply other styles options
+      if (GMP_DATA.isPro) {
+        gmpStylesToggle(g_gmpMap, 'hide_poi');
+        gmpStylesToggle(g_gmpMap, 'hide_countries');
+      }
     }
     gmpUpdateStylizationCloudBox();
   });
@@ -525,10 +560,14 @@ jQuery(document).ready(function () {
   jQuery('#gmpMapForm select[name="map_opts[marker_clasterer]"]').change(function () {
     var newType = jQuery(this).val();
     if (newType !== 'none' && newType) {
-      g_gmpMap.enableClasterization(newType);
+      if (g_gmpMap) {
+        g_gmpMap.enableClasterization(newType);
+      }
       gmpSwitchClustererSubOpts(newType);
     } else {
-      g_gmpMap.disableClasterization();
+      if (g_gmpMap) {
+        g_gmpMap.disableClasterization();
+      }
       gmpSwitchClustererSubOpts('none');
     }
   });
@@ -627,7 +666,7 @@ jQuery(document).ready(function () {
   jQuery('#gmpMapForm select[name="map_opts[marker_infownd_type]"]').change(function () {
     gmpToggleSubOptionsByDataParam(jQuery(this).val());
   });
-  gmpToggleSubOptionsByDataParam(g_gmpMap.getParam('marker_infownd_type'));
+  gmpToggleSubOptionsByDataParam(g_gmpMap ? g_gmpMap.getParam('marker_infownd_type') : previewMapParams.marker_infownd_type);
   jQuery('#gmpMapForm input[name="map_opts[marker_infownd_width_units]"]').change(function () {
     var infoWndWidthInput = jQuery('#gmpMapForm input[name="map_opts[marker_infownd_width]"]'),
       infoWndWidthLabel = jQuery('#gmpMapForm').find('[for="map_opts_marker_infownd_width_units"]');
@@ -653,6 +692,9 @@ jQuery(document).ready(function () {
     }
   });
   jQuery('#gmpMapForm select[name="map_opts[zoom_min]"]').change(function () {
+    if (!g_gmpMap) {
+      return;
+    }
     var minZoom = jQuery(this).val(),
       maxZoom = jQuery('#gmpMapForm select[name="map_opts[zoom_max]"]').val();
     g_gmpMap.setParam('zoom_min', minZoom);
@@ -662,6 +704,9 @@ jQuery(document).ready(function () {
     g_gmpMap._fixZoomLevel();
   });
   jQuery('#gmpMapForm select[name="map_opts[zoom_max]"]').change(function () {
+    if (!g_gmpMap) {
+      return;
+    }
     var minZoom = jQuery('#gmpMapForm select[name="map_opts[zoom_min]"]').val(),
       maxZoom = jQuery(this).val();
     g_gmpMap.setParam('zoom_min', minZoom);
@@ -728,11 +773,90 @@ function gmpCheckShortcode() {
 function gmpGetCurrentId() {
   return parseInt(jQuery('#gmpMapForm input[name="map_opts[id]"]').val());
 }
+// Google Maps library with the classes the preview needs
+function gmpIsGoogleLibReady() {
+  return typeof google !== 'undefined' && !!google.maps && typeof google.maps.Map === 'function' && typeof google.maps.LatLng === 'function';
+}
+function gmpCreatePreviewMap(previewMapParams, additionalData) {
+  jQuery('#gmpMapPreviewNotice').remove();
+  g_gmpMap = new gmpGoogleMap('#gmpMapPreview', previewMapParams, additionalData);
+  if (!g_gmpEditMap) {
+    jQuery('#gmpMapForm input[name="map_opts[map_center][coord_x]"]').val(g_gmpMap.getCenter().lat());
+    jQuery('#gmpMapForm input[name="map_opts[map_center][coord_y]"]').val(g_gmpMap.getCenter().lng());
+  }
+}
+// Moving and zooming the preview fills the center and zoom fields
+function gmpBindPreviewMapEvents() {
+  google.maps.event.addListener(g_gmpMap.getRawMapInstance(), 'dragend', function () {
+    var center = g_gmpMap.getCenter();
+    jQuery('#gmpMapForm input[name="map_opts[map_center][coord_x]"]').val(center.lat());
+    jQuery('#gmpMapForm input[name="map_opts[map_center][coord_y]"]').val(center.lng());
+  });
+  google.maps.event.addListener(g_gmpMap.getRawMapInstance(), 'zoom_changed', function () {
+    jQuery('#gmpMapForm [name="map_opts[zoom]"]').val(g_gmpMap.getZoom());
+  });
+}
+// Waits for a library that comes late (a deferred script, a script that waits for the user); a blocked one never comes:
+// after a few seconds the preview area says so
+function gmpWaitForGoogleLib(onReady) {
+  var started = new Date().getTime(),
+    importAsked = false,
+    check = function () {
+      var waited = new Date().getTime() - started;
+
+      if (gmpIsGoogleLibReady()) {
+        onReady();
+        return;
+      }
+      // Loaded with "loading=async" by another script: the classes come with their libraries
+      if (!importAsked && typeof google !== 'undefined' && google.maps && typeof google.maps.importLibrary === 'function') {
+        importAsked = true;
+        jQuery.each(['maps', 'marker'], function (i, name) {
+          try {
+            var promise = google.maps.importLibrary(name);
+            if (promise && typeof promise.catch === 'function') {
+              promise.catch(function () {});
+            }
+          } catch (e) {}
+        });
+      }
+      // A cookie consent plugin can keep the library's tag from running (type="text/plain" until a visitor agrees):
+      // the admin has no consent banner, so the editor loads the library itself (once, see gmpLoadGoogleLib())
+      if (typeof google === 'undefined' && typeof gmpLoadGoogleLib === 'function' && !gmpHasRunnableGoogleLibTag()) {
+        gmpLoadGoogleLib();
+      }
+      if (waited > 5000) {
+        gmpShowGoogleLibNotice();
+      }
+      if (waited < 600000) {
+        setTimeout(check, 300);
+      }
+    };
+  check();
+}
+function gmpHasRunnableGoogleLibTag() {
+  var found = false;
+  jQuery('script[src*="/maps/api/js"]').each(function () {
+    var type = String(this.getAttribute('type') || '').toLowerCase();
+    if (!type || type === 'text/javascript' || type === 'application/javascript' || type === 'module') {
+      found = true;
+    }
+  });
+  return found;
+}
+function gmpShowGoogleLibNotice() {
+  if (jQuery('#gmpMapPreviewNotice').length) {
+    return;
+  }
+  jQuery('<div id="gmpMapPreviewNotice" class="gmpMapPreviewNotice" />').text(gmpMapEditTexts.libNotLoaded).appendTo('#gmpMapPreview');
+}
 function gmpUpdateClusterIcon(url, width, height) {
   jQuery('input[name="map_opts[marker_clasterer_icon]"]').val(url);
   jQuery('input[name="map_opts[marker_clasterer_icon_width]"]').val(width);
   jQuery('input[name="map_opts[marker_clasterer_icon_height]"]').val(height);
-  g_gmpMap.setParam('marker_clasterer_icon', url).setParam('marker_clasterer_icon_width', width).setParam('marker_clasterer_icon_height', height).enableClasterization(g_gmpMap.getParam('marker_clasterer'));
+  if (g_gmpMap) {
+    g_gmpMap.setParam('marker_clasterer_icon', url).setParam('marker_clasterer_icon_width', width).setParam('marker_clasterer_icon_height', height).enableClasterization(g_gmpMap.getParam('marker_clasterer'));
+  }
 }
 function gmpInitMapMarkersListWnd() {
   var wndWidth = jQuery(window).width(),
@@ -935,8 +1059,10 @@ function wpColorPicker_map_optsmarker_infownd_bg_color_change(event, ui) {
   if (!g_gmpMarkerBgColorTimeoutSet) {
     setTimeout(function () {
       //Set param anyway for info window preview, opened before new marker will be saved
-      g_gmpMap.setParam('marker_infownd_bg_color', color);
-      changeInfoWndBgColor(g_gmpMap);
+      if (g_gmpMap) {
+        g_gmpMap.setParam('marker_infownd_bg_color', color);
+        changeInfoWndBgColor(g_gmpMap);
+      }
     }, 500);
     g_gmpMarkerBgColorTimeoutSet = true;
   }

@@ -65,6 +65,7 @@ uksort($cards['api']['rows'], function ($a, $b) use ($order) {
 				<li><?php printf(__("Open the <a href='%s' target='_blank'>Google Cloud Console credentials page</a>.", GMP_LANG_CODE), 'https://console.cloud.google.com/google/maps-apis/credentials'); ?></li>
 				<li><?php _e('Create (or select) a project, then click "Create credentials" &rarr; "API key".', GMP_LANG_CODE); ?></li>
 				<li><?php _e('Enable the "Maps JavaScript API" for that project.', GMP_LANG_CODE); ?></li>
+				<li><?php _e('Turn on billing for the project: Google asks for it even for the free monthly usage.', GMP_LANG_CODE); ?></li>
 				<li><?php _e('Copy the generated key and paste it into the field below.', GMP_LANG_CODE); ?></li>
 			</ol>
 			<p><?php printf(__("A full step-by-step guide is also available <a href='%s' target='_blank'>here</a>.", GMP_LANG_CODE), 'https://supsystic.com/documentation/create-google-maps-api-key/'); ?></p>

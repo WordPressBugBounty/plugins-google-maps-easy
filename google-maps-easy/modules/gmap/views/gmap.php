@@ -470,6 +470,7 @@ class gmapViewGmp extends viewGmp
     frameGmp::_()->addJSVar('admin.gmap.edit', 'gmpMapEditTexts', [
       'copied' => __('JSON copied to clipboard', GMP_LANG_CODE),
       'noTheme' => __('Select a theme first', GMP_LANG_CODE),
+      'libNotLoaded' => __('Google Maps did not load on this page, so the map preview is not shown. You can still change and save the map settings. Usually a browser extension (ad or privacy blocker), a cookie consent plugin or a plugin that delays or combines JavaScript blocks maps.googleapis.com: the browser console shows the error.', GMP_LANG_CODE),
     ]);
     frameGmp::_()->addJSVar('admin.gmap.edit', 'gmpMapsListUrl', frameGmp::_()->getModule('options')->getTabUrl('gmap'));
 

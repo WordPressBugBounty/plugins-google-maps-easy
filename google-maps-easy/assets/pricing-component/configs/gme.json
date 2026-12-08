@@ -1,0 +1,47 @@
+{
+  "plugin": "gme",
+  "product": "Google Maps Easy PRO",
+  "current": "gme",
+  "coupon": "",
+  "currency": "$",
+  "defaultTier": 1,
+  "bundle": true,
+  "tiers": {
+    "1": {
+      "year": {
+        "price": 49,
+        "pid": 185,
+        "renew": 39
+      },
+      "life": {
+        "price": 129,
+        "pid": 24164,
+        "updates": 39
+      }
+    },
+    "5": {
+      "year": {
+        "price": 99,
+        "pid": 1649,
+        "renew": 79
+      },
+      "life": {
+        "price": 249,
+        "pid": 24165,
+        "updates": 79
+      }
+    },
+    "100": {
+      "year": {
+        "price": 249,
+        "pid": 1651,
+        "renew": 199
+      },
+      "life": {
+        "price": 499,
+        "pid": 24166,
+        "updates": 199
+      }
+    }
+  }
+}

@@ -12,6 +12,14 @@ jQuery(document).ready(function () {
     jQuery('#gmpOnboardingApiKeyHelp').toggle();
     return false;
   });
+  // Onboarding: straight to the key field
+  if (typeof gmpOnboardingRedirect != 'undefined' && gmpOnboardingRedirect) {
+    var $apiKeyField = jQuery('#gmpSettingsForm [name="opt_values[user_api_key]"]');
+    if ($apiKeyField.length && !jQuery.trim($apiKeyField.val() || '')) {
+      $apiKeyField[0].scrollIntoView({ block: 'center' });
+      $apiKeyField.trigger('focus');
+    }
+  }
   jQuery('#gmpSettingsSaveBtn').click(function () {
     _gmpSaveMainOpts();
     return false;
@@ -24,7 +32,8 @@ jQuery(document).ready(function () {
     if (typeof gmpOnboardingRedirect != 'undefined' && gmpOnboardingRedirect) {
       sendParams.onSuccess = function (res) {
         if (res && !res.error) {
-          var apiKeyVal = jQuery.trim(jQuery('[data-optkey="user_api_key"]').val());
+          // The field has no data-optkey: it is found by its name
+          var apiKeyVal = jQuery.trim(jQuery('#gmpSettingsForm [name="opt_values[user_api_key]"]').val() || '');
           if (apiKeyVal && typeof gmpOnboardingAddMapUrl != 'undefined') {
             window.location.href = '' + gmpOnboardingAddMapUrl;
           }

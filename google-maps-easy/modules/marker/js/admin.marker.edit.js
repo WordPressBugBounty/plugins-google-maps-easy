@@ -43,7 +43,7 @@ jQuery(document).ready(function () {
       emptyrecords: toeLangGmp('You have no markers for now.'),
       loadComplete: function (res) {
         gmpRefreshMapMarkersList(res.rows);
-        if (res.rows.length) {
+        if (res.rows.length && g_gmpMap) {
           g_gmpMap.applyZoomTypeAdmin(); // Apply zoom type fit_bounds after all markers load in admin area
         }
         // The search shows first: sized before it, the column got taller than the screen
@@ -112,7 +112,9 @@ jQuery(document).ready(function () {
       var currentMarkerIdInForm = g_gmpCurrentEditMarker ? g_gmpCurrentEditMarker.getId() : 0;
       var removeFinalClb = function () {
         if (currentMarkerIdInForm) {
-          g_gmpMap.removeMarker(currentMarkerIdInForm);
+          if (g_gmpMap) {
+            g_gmpMap.removeMarker(currentMarkerIdInForm);
+          }
           jQuery('#gmpMarkersListGrid').trigger('reloadGrid');
         }
         if (g_gmpCurrentEditMarker) {
@@ -388,8 +390,14 @@ function _gmpSetMarkerPeriodField(name, value) {
     return;
   }
   if (input.attr('type') === 'datetime-local') {
+    value = jQuery.trim(String(value));
+    // A date only (older versions saved no time, a DATE column keeps it so): the field takes date and time,
+    // left empty it made the next save of the marker wipe the period
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      value += name === 'period_date_to' ? ' 23:59' : ' 00:00';
+    }
     // DB "2026-06-01 10:30:00" -> "2026-06-01T10:30"
-    value = String(value).replace(' ', 'T').substr(0, 16);
+    value = value.replace(' ', 'T').substr(0, 16);
   }
   input.val(value);
 }
@@ -496,7 +504,9 @@ function gmpRemoveMarkerFromMapTblClick(markerId, params) {
     data: { action: 'removeMarker', _wpnonce: GMP_NONCE['gmp_nonce'], mod: 'marker', id: markerId },
     onSuccess: function (res) {
       if (!res.error) {
-        g_gmpMap.removeMarker(markerId);
+        if (g_gmpMap) {
+          g_gmpMap.removeMarker(markerId);
+        }
         jQuery('#gmpMarkersListGrid').trigger('reloadGrid');
         var currentEditMarkerId = parseInt(jQuery('#gmpMarkerForm input[name="marker_opts[id]"]').val());
         if (currentEditMarkerId && currentEditMarkerId == markerId) {
@@ -701,6 +711,10 @@ function _gmpPrepareMarkersListAdmin(markers) {
 }
 // New markers list version method
 function gmpRefreshMapMarkersList(markersList) {
+  // No preview yet (Google Maps has not loaded): the list works, the markers come on the map with the preview
+  if (!g_gmpMap) {
+    return;
+  }
   gmpRefreshMapMarkers(g_gmpMap, markersList);
   var currentFormMarker = parseInt(jQuery('#gmpMarkerForm input[name="marker_opts[id]"]').val());
   if (currentFormMarker) {

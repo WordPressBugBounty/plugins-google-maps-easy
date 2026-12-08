@@ -185,7 +185,7 @@ class templatesGmp extends moduleGmp
   public function loadChosenSelects()
   {
     frameGmp::_()->addStyle('jquery.chosen', GMP_ASSETS_PATH . 'lib/chosen/chosen.min.css');
-    frameGmp::_()->addScript('jquery.chosen', GMP_ASSETS_PATH . 'lib/chosen/chosen.jquery.min.js');
+    frameGmp::_()->addScript('jquery.chosen', GMP_ASSETS_PATH . 'lib/chosen/chosen.jquery.min.js', ['jquery']);
   }
   public function loadJqplot()
   {

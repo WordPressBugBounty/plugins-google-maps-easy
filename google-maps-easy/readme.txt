@@ -4,7 +4,7 @@ Tags: google maps, google map, maps, map, map markers
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.3
-Stable tag: 1.18.1
+Stable tag: 1.18.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,15 @@ Please report security issues through the [Patchstack Vulnerability Disclosure P
 == Changelog ==
 
 = 2026 =
+
+= 1.18.2 — December 2, 2026 =
+
+* Fixed: map settings could not be saved when the Google Maps library was blocked or loaded late, for example by a cookie consent plugin.
+* Improved: Google Maps API key setup for new users. The setup window no longer covers the key field, and saving the key takes you straight to your first map.
+* Improved: clearer messages when a map needs a Google Maps API key or Google does not accept it.
+* Fixed: the front-end marker form on themes that load jQuery at the end of the page.
+* Improved: the Overview page shows the current PRO licences and prices.
+* General code improvements.
 
 = 1.18.1 — November 25, 2026 =
 

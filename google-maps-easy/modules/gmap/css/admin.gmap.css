@@ -540,3 +540,18 @@
   color: #008a20;
   font-weight: 600;
 }
+/* Google Maps did not load: the preview area says why */
+.gmpMapPreviewNotice {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px;
+  border: 1px dashed #c3c4c7;
+  background: #f6f7f7;
+  color: #50575e;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}

@@ -10,6 +10,9 @@ class supsystic_promoViewGmp extends viewGmp
       // Free vs PRO matrix and prices of the live plugin page (views/tpl/overviewProOffer.php), only without PRO
       frameGmp::_()->addStyle('admin.pro-offer', $this->getModule()->getModPath() . 'css/admin.pro-offer.css', [], GMP_VERSION_PLUGIN . '-offer-2');
       frameGmp::_()->addScript('admin.pro-offer', $this->getModule()->getModPath() . 'js/admin.pro-offer.js', [], GMP_VERSION_PLUGIN . '-offer-2', true);
+      // Shared pricing component (licence switch, renewal lines, Bundle): only here, on Overview
+      frameGmp::_()->addStyle('gmp-sup-pricing', GMP_ASSETS_PATH . 'pricing-component/sup-pricing.css', [], GMP_VERSION_PLUGIN . '-pr-1');
+      frameGmp::_()->addScript('gmp-sup-pricing', GMP_ASSETS_PATH . 'pricing-component/sup-pricing.js', [], GMP_VERSION_PLUGIN . '-pr-1', true);
       add_action('admin_footer', [$this, 'printProOffer']);
     }
     $this->assign('mainLink', $this->getModule()->getMainLink());

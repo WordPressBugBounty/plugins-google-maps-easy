@@ -304,6 +304,10 @@ class supsystic_promoGmp extends moduleGmp
       // User already dismissed this notice for good
       return;
     }
+    if (frameGmp::_()->getModule('options')->getActiveTab() === 'settings') {
+      // The key is entered on this page: the popup covered its field and "Connect API key" only reloaded the page
+      return;
+    }
     $class = 'supsystic-admin-notice';
     $settingsLink = frameGmp::_()->getModule('options')->getTabUrl('settings') . '&gmp_onboarding=1#user_api_key';
     $notices = [
@@ -340,7 +344,7 @@ class supsystic_promoGmp extends moduleGmp
           '</div>' .
           '</div>',
         esc_html__('Connect your Google Maps API key', GMP_LANG_CODE),
-        esc_html__("You haven't set up your own Google Maps API key yet. Without it maps may stop working or show errors once the shared default key hits its limits.", GMP_LANG_CODE),
+        esc_html__("You haven't connected your Google Maps API key yet. Google shows the maps only with your own key: until you add it, every map shows Google's error message.", GMP_LANG_CODE),
         esc_attr($settingsLink),
         esc_html__('Connect API key', GMP_LANG_CODE),
         esc_html__("Hide it and don't show again", GMP_LANG_CODE),

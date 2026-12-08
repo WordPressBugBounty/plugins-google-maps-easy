@@ -2947,24 +2947,21 @@ if ($this->isPro) {
 	<span style="font-size: 14px; line-height: 25px;">
 		<?php echo sprintf(
     __(
-      'Map can not be loaded completely. Probably, you are using our base Google Map API key.<br /><br />
-This key is used by default for all our users in accordance with <a target="_blank" href="%s">Google Maps APIs Standard Plan</a>.
-But each API key has fixed limits on count of maps loads per day.<br /><br />
-You can create <a target="_blank" href="%s">your own Google Maps API key</a> and type it on <a target="_blank" href="%s">Settings tab</a>.
-It\'s free, takes 10-20 minutes of your time and lets to apply your own API key only for your sites.
-If you already use own Google Maps API key - you should open <a target="_blank" href="%s">Google Developer console</a> and check:
+      'Google did not load the map: it did not accept the API key.<br /><br />
+Google shows the maps only with your own key. If you have not added one yet, <a target="_blank" href="%1$s">create your Google Maps API key</a> and paste it on the <a target="_blank" href="%2$s">Settings tab</a>.<br /><br />
+If you already added a key, open the <a target="_blank" href="%3$s">Google Cloud console</a> and check:
 <ul style="padding-left: 20px; list-style: decimal;">
-<li>Have you set correct settings to use your Google Map API key?</li>
-<li>Have you paste correct Google Map API key on the <a target="_blank" href="%s">Settings tab</a>?</li>
-<li>Open <a target="_blank" href="%s">browser console</a>, find Google Map API error and read its description in <a target="_blank" href="%s">Map API Errors table</a>.</li>
-</ul>',
+<li>the Maps JavaScript API is enabled for the project of the key;</li>
+<li>billing is turned on for that project;</li>
+<li>the website restrictions of the key include this site;</li>
+<li>the key on the <a target="_blank" href="%2$s">Settings tab</a> is copied completely.</li>
+</ul>
+The exact reason is in the <a target="_blank" href="%4$s">browser console</a>, see its description in the <a target="_blank" href="%5$s">Map API Errors table</a>.',
       GMP_LANG_CODE,
     ),
-    'https://mapsplatform.google.com/pricing/',
     'https://supsystic.com/documentation/create-google-maps-api-key/',
     frameGmp::_()->getModule('options')->getTabUrl('settings'),
     'https://console.cloud.google.com/google/maps-apis/credentials',
-    frameGmp::_()->getModule('options')->getTabUrl('settings'),
     '//developers.google.com/maps/documentation/javascript/error-messages#checking-errors',
     '//developers.google.com/maps/documentation/javascript/error-messages#deverrorcodes',
   ); ?>

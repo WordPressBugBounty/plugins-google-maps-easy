@@ -5,6 +5,30 @@ function gmpLoadGoogleLib() {
     g_gmpLibJsLoaded = true;
   }
 }
+// A cookie consent plugin can keep the library's tag from running in wp-admin too (type="text/plain" until a visitor
+// agrees, and nobody agrees there). The map editor and its add-ons need the library when the page starts, so it is
+// loaded right after that tag, the way the tag itself would have loaded it.
+(function () {
+  var tag = document.getElementById('google_maps_api-js'),
+    self = document.currentScript;
+
+  if (
+    typeof google !== 'undefined' ||
+    typeof GMP_DATA === 'undefined' ||
+    !GMP_DATA.isAdmin ||
+    !GMP_DATA.gmapApiUrl ||
+    !tag ||
+    /^(text|application)\/javascript$|^module$/i.test(tag.getAttribute('type') || 'text/javascript') ||
+    document.readyState !== 'loading' ||
+    !self ||
+    self.async ||
+    self.defer
+  ) {
+    return;
+  }
+  document.write('<script src="' + String(GMP_DATA.gmapApiUrl).replace(/"/g, '&quot;') + '"><\/script>');
+  g_gmpLibJsLoaded = true;
+})();
 // Maps
 function gmpGoogleMap(elementId, params, additionalData) {
   if (typeof google === 'undefined') {
