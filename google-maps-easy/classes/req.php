@@ -31,7 +31,7 @@ class reqGmp
         if (!is_array($value)) {
           if ($key == 'description') {
             if (!empty($value)) {
-              $value = wp_kses_post($value);
+              $value = self::ksesSlashed($value);
             }
           } else {
             $value = wp_kses_post($value, $allowed);
@@ -50,6 +50,31 @@ class reqGmp
       }
     }
     return $array;
+  }
+  /**
+   * wp_kses_post() of HTML as it comes in $_POST / $_GET, where WordPress adds a backslash before every quote.
+   * Up to WordPress 7.1 kses removed the backslash before " inside the tags itself (wp_kses_stripslashes() in
+   * wp_kses_split2()), so the attributes came out clean. The kses of WordPress 7.2 keeps it: links, pictures,
+   * classes and styles of descriptions were broken on save. Where kses does not do it any more, the tags get the
+   * same treatment first, so the result is the same as before on every version; text outside the tags is untouched.
+   */
+  public static function ksesSlashed($value)
+  {
+    static $tagsKeepSlashes = null;
+    if ($tagsKeepSlashes === null) {
+      $tagsKeepSlashes = strpos(wp_kses_post('<a title=\"x\">x</a>'), '\\') !== false;
+    }
+    if ($tagsKeepSlashes && strpos($value, '\\"') !== false) {
+      // The elements wp_kses_split() hands to wp_kses_split2()
+      $value = preg_replace_callback(
+        '%(<!--.*?(-->|$))|(<[^>]*(>|$)|>)%',
+        function ($matches) {
+          return function_exists('wp_kses_stripslashes') ? wp_kses_stripslashes($matches[0]) : preg_replace('%\\\\"%', '"', $matches[0]);
+        },
+        $value,
+      );
+    }
+    return wp_kses_post($value);
   }
 
   public static function getVar($name, $from = 'all', $default = null)

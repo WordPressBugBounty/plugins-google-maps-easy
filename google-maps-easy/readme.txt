@@ -2,9 +2,9 @@
 Contributors: supsysticcom
 Tags: google maps, google map, maps, map, map markers
 Requires at least: 5.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.3
-Stable tag: 1.18.2
+Stable tag: 1.18.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,6 +176,12 @@ Please report security issues through the [Patchstack Vulnerability Disclosure P
 == Changelog ==
 
 = 2026 =
+
+= 1.18.3 — December 9, 2026 =
+
+* Fixed: on WordPress 7.2, links, pictures and styles in marker and figure descriptions were broken when saved.
+* Fixed: a marker display period saved by older versions is shown in the editor and no longer lost when the marker is saved.
+* Tested with WordPress 7.2.
 
 = 1.18.2 — December 2, 2026 =
 
